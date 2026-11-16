@@ -11,6 +11,7 @@ The user adopted `docs/research-principles.md` version 1.0 on 2026-11-17 and req
 - Keep previously viewed validation windows labeled as reused evaluation. Do not describe them as a fresh holdout.
 - Preserve reproducibility through code/configuration hashes or commits, seeds, versions, split counts and complete major results, including failures.
 - Report findings using “发现—证据—边界—行动”. Distinguish descriptive association, predictive evidence and causal claims.
+- Apply `docs/hypothesis-review.md` (GitHub root: `hypothesis-review.md`). Lead with the hypothesis verdict, per-window evidence/counterexamples and the keep/stop/pivot decision. Seed-mean scores belong in supplementary material. Stop expanding an unsupported implementation; distinguish sample bias or an untested condition from disproving a broader business hypothesis. Do not rewrite locked protocols after seeing results.
 - GitHub contains the team's process documentation and aggregate experiment records. Keep competition source data, package-level outputs, provider-specific derived records, model artifacts and secrets in the controlled local environment.
 
 For round two, the authorized protocol is `docs/repeat-protocol.md` locally and `repeat-protocol.md` on GitHub. Preserve the first-round result directory and candidate submission.
