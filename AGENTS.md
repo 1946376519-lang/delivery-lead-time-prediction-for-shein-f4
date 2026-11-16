@@ -15,3 +15,7 @@ The user adopted `docs/research-principles.md` version 1.0 on 2026-11-17 and req
 - GitHub contains the team's process documentation and aggregate experiment records. Keep competition source data, package-level outputs, provider-specific derived records, model artifacts and secrets in the controlled local environment.
 
 For round two, the authorized protocol is `docs/repeat-protocol.md` locally and `repeat-protocol.md` on GitHub. Preserve the first-round result directory and candidate submission.
+
+For round three, follow `docs/maturity-protocol.md` (GitHub root: `maturity-protocol.md`). Freeze source and target predictions. Vary only source-label availability within each comparison. Complete-source truth and cutoffs later than a target start are diagnostic only. Judge recovery of past rankings separately from improvement on later packages, using the predeclared finite-cutoff and per-pair gates.
+
+Round-three findings are in `docs/maturity-report.md` (GitHub root: `maturity-report.md`): H1 passed the predeclared screen; H2 did not. Do not keep extending waiting times or weight searches for this fixed-candidate selector. Preserve label-availability checks and investigate temporal/order-mix explanations under a new fixed comparison. These explanations are not yet established causes; round three did not retrain or recalibrate models as labels arrived.
