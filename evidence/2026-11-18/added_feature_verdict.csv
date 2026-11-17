@@ -1,0 +1,4 @@
+fold,runs,improves_at_least5_n,worsens_over5_n,date_pass,retain_change
+dev1,3,3,0,TRUE,FALSE
+dev2,3,3,0,TRUE,FALSE
+holdout,3,0,0,FALSE,FALSE
