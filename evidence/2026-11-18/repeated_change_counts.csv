@@ -1,0 +1,15 @@
+level,classification,groups,n_period1,n_period2,n_period3,tail_counterexample_groups
+"provider","other_supported_group",6,659898,748799,729680,2
+"provider","both_slower_at_least_6h",2,137135,150363,174413,1
+"provider_province","insufficient_support",508,67056,71930,81371,0
+"provider_province","other_supported_group",102,630337,721445,712285,62
+"provider_province","both_slower_at_least_6h",13,65316,64749,74203,5
+"provider_province","both_faster_at_least_6h",11,34324,41038,36234,5
+"provider_province_channel","insufficient_support",5700,359350,411508,417278,0
+"provider_province_channel","other_supported_group",120,393191,434251,421209,58
+"provider_province_channel","both_faster_at_least_6h",6,10301,12324,13301,3
+"provider_province_channel","both_slower_at_least_6h",8,34191,41079,52305,1
+"provider_province_channel_weight","insufficient_support",16576,543746,619129,623694,0
+"provider_province_channel_weight","other_supported_group",95,223925,244725,245493,54
+"provider_province_channel_weight","both_faster_at_least_6h",3,3611,4469,4480,1
+"provider_province_channel_weight","both_slower_at_least_6h",9,25751,30839,30426,0
