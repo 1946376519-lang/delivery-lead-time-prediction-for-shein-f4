@@ -1,0 +1,10 @@
+# 原始/衍生数据绝不入库（赛题数据只在本机）
+data/
+experiments/cache/
+submissions/
+*.parquet
+*.csv.gz
+*.npz
+.venv/
+__pycache__/
+.DS_Store
