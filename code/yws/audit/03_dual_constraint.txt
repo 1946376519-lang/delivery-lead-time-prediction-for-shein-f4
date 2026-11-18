@@ -1,0 +1,6 @@
+  print(va_r.groupby("g").apply(lambda d: pd.Series(dict(n=len(d), ontime=(d.y<=d["T"]).mean(), severe=((d.y-d["T"])>24).mean(), meanT=d["T"].mean(), meany=d.y.mean()))).round(4).to_string())
+                                     model     ME  pen_on  pen_sev      B      A  meanT  min_r  max_s
+  B4 max(Q0.9, Q0.97-24) carrier×chnl×prov  82.86    0.98    65.88  83.83 149.71  253.6 0.8980 0.0718
+B4 max(Q0.92, Q0.975-24) carrier×chnl×prov  90.49    0.00    46.49  90.49 136.99  261.2 0.9085 0.0604
+ B4 max(Q0.93, Q0.98-24) carrier×chnl×prov  99.82    0.00    30.36  99.82 130.17  270.6 0.9230 0.0510
+B4 max(Q0.94, Q0.985-24) carrier×chnl×prov 111.88    0.00    11.89 111.88 123.77  282.6 0.9423 0.0400
