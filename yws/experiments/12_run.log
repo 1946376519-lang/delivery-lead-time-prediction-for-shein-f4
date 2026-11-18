@@ -1,0 +1,148 @@
+loaded 5,267,074 in 32s
+
+== fold 2026-09-03: fit 952,814 val 613,186
+  BL max(Q.94,Q.985-24) 分组 [sign<c 全部]                           ME  102.69 on   0.00 sev   7.98 A  110.68
+  LGB q0.94 trained 107s
+  LGB q0.985 trained 81s
+  top features: shpp_city_nm, shpp_chnl, s_issue_dow_q90, shpp_prvn_nm, issue_minus_pay_h, h_y_q97, s_issue_dow_q50, h_y_q90, start_airport_cd, weight, issue_hour, s_shpp_city_nm_n
+  LGB raw max(Q.94,Q.985-24)                                     ME   89.26 on  14.96 sev  18.56 A  122.79
+  [诊断] BL分组 + 验证集oracle校准                                        ME   90.16 on   0.00 sev   0.19 A   90.35
+  [诊断] LGB + 验证集oracle校准                                         ME   77.79 on   0.00 sev   0.46 A   78.25
+  -- calib[c-25,c-18): n 773,301 unsigned 0.003
+  BL分组 + 服务商校准 calib[c-25,c-18) m0 (0/0)                         ME   96.56 on   0.00 sev  19.41 A  115.96
+  LGB + 服务商CQR calib[c-25,c-18) m0 (0/0)                         ME   79.56 on   0.00 sev  26.08 A  105.64
+  BL分组 + 服务商校准 calib[c-25,c-18) m1 (1pp/0.5pp)                   ME  104.94 on   0.00 sev   9.89 A  114.84
+  LGB + 服务商CQR calib[c-25,c-18) m1 (1pp/0.5pp)                   ME   86.99 on   0.00 sev   9.61 A   96.60
+  BL分组 + 服务商校准 calib[c-25,c-18) m2 (2pp/1pp)                     ME  114.83 on   0.00 sev   4.26 A  119.09
+  LGB + 服务商CQR calib[c-25,c-18) m2 (2pp/1pp)                     ME   96.34 on   0.00 sev   2.55 A   98.89
+  -- calib[c-14,c-7): n 704,613 unsigned 0.129
+  BL分组 + 服务商校准 calib[c-14,c-7) m0 (0/0)                          ME  100.28 on   0.00 sev  23.91 A  124.19
+  LGB + 服务商CQR calib[c-14,c-7) m0 (0/0)                          ME   91.19 on   0.00 sev  21.30 A  112.49
+  BL分组 + 服务商校准 calib[c-14,c-7) m1 (1pp/0.5pp)                    ME  109.82 on   0.00 sev   9.14 A  118.96
+  LGB + 服务商CQR calib[c-14,c-7) m1 (1pp/0.5pp)                    ME  100.52 on   0.00 sev   7.95 A  108.46
+                 n  ontime  severe     meanT     meany
+g                                                     
+LSP_0001    4544.0  0.9423  0.0343  234.9277  131.1004
+LSP_0002  116651.0  0.9624  0.0245  306.2535  201.3205
+LSP_0003   53953.0  0.9410  0.0338  298.1462  212.3619
+LSP_0004   19035.0  0.9669  0.0284  459.4724  243.6573
+LSP_0005    4718.0  0.9534  0.0231  240.2671  180.5784
+LSP_0006  312420.0  0.9638  0.0184  240.8317  154.1356
+LSP_0007   99244.0  0.9912  0.0057  293.2209  166.6895
+LSP_0008    2621.0  0.9393  0.0378  266.1797  165.8305
+  BL分组 + 服务商校准 calib[c-14,c-7) m2 (2pp/1pp)                      ME  121.68 on   0.00 sev   1.76 A  123.44
+  LGB + 服务商CQR calib[c-14,c-7) m2 (2pp/1pp)                      ME  112.03 on   0.00 sev   0.00 A  112.03
+  -- calib[c-10,c-3): n 674,442 unsigned 0.502
+  BL分组 + 服务商校准 calib[c-10,c-3) m0 (0/0)                          ME  132.28 on   0.00 sev  19.73 A  152.01
+  LGB + 服务商CQR calib[c-10,c-3) m0 (0/0)                          ME  129.59 on   0.00 sev   3.67 A  133.27
+  BL分组 + 服务商校准 calib[c-10,c-3) m1 (1pp/0.5pp)                    ME  142.55 on   0.00 sev   7.95 A  150.49
+  LGB + 服务商CQR calib[c-10,c-3) m1 (1pp/0.5pp)                    ME  139.38 on   0.00 sev   0.00 A  139.38
+  BL分组 + 服务商校准 calib[c-10,c-3) m2 (2pp/1pp)                      ME  153.86 on   0.00 sev   1.71 A  155.58
+  LGB + 服务商CQR calib[c-10,c-3) m2 (2pp/1pp)                      ME  151.26 on   0.00 sev   0.00 A  151.26
+
+== fold 2026-09-09: fit 1,617,496 val 606,546
+  BL max(Q.94,Q.985-24) 分组 [sign<c 全部]                           ME  107.22 on   0.00 sev   5.45 A  112.66
+  LGB q0.94 trained 105s
+  LGB q0.985 trained 108s
+  top features: shpp_city_nm, shpp_chnl, h_y_q90, s_issue_dow_q90, shpp_prvn_nm, issue_minus_pay_h, h_y_q97, start_airport_cd, h_y_q50, weight, s_shpp_city_nm_n, issue_hour
+  LGB raw max(Q.94,Q.985-24)                                     ME   93.19 on   0.00 sev   8.91 A  102.10
+  [诊断] BL分组 + 验证集oracle校准                                        ME   86.85 on   0.00 sev   0.15 A   86.99
+  [诊断] LGB + 验证集oracle校准                                         ME   72.05 on   0.00 sev   0.10 A   72.15
+  -- calib[c-25,c-18): n 733,284 unsigned 0.004
+  BL分组 + 服务商校准 calib[c-25,c-18) m0 (0/0)                         ME   93.57 on   0.00 sev  27.45 A  121.02
+  LGB + 服务商CQR calib[c-25,c-18) m0 (0/0)                         ME   77.01 on   8.21 sev  36.09 A  121.32
+  BL分组 + 服务商校准 calib[c-25,c-18) m1 (1pp/0.5pp)                   ME  102.00 on   0.00 sev  14.56 A  116.56
+  LGB + 服务商CQR calib[c-25,c-18) m1 (1pp/0.5pp)                   ME   84.36 on   0.00 sev  18.08 A  102.43
+  BL分组 + 服务商校准 calib[c-25,c-18) m2 (2pp/1pp)                     ME  112.40 on   0.00 sev   2.38 A  114.78
+  LGB + 服务商CQR calib[c-25,c-18) m2 (2pp/1pp)                     ME   93.81 on   0.00 sev   6.97 A  100.78
+  -- calib[c-14,c-7): n 607,176 unsigned 0.159
+  BL分组 + 服务商校准 calib[c-14,c-7) m0 (0/0)                          ME  105.98 on   0.00 sev  15.40 A  121.38
+  LGB + 服务商CQR calib[c-14,c-7) m0 (0/0)                          ME  101.06 on   0.00 sev   4.36 A  105.43
+  BL分组 + 服务商校准 calib[c-14,c-7) m1 (1pp/0.5pp)                    ME  114.85 on   0.00 sev   7.29 A  122.13
+  LGB + 服务商CQR calib[c-14,c-7) m1 (1pp/0.5pp)                    ME  110.06 on   0.00 sev   1.10 A  111.16
+                 n  ontime  severe     meanT     meany
+g                                                     
+LSP_0001    5092.0  0.9480  0.0322  240.1864  133.9113
+LSP_0002  112447.0  0.9873  0.0090  354.5574  192.8769
+LSP_0003   55655.0  0.9905  0.0056  335.2319  201.1932
+LSP_0004   17357.0  0.9726  0.0244  493.8617  234.7797
+LSP_0005    4254.0  0.9725  0.0233  272.9180  174.5613
+LSP_0006  301230.0  0.9772  0.0114  233.5759  144.8869
+LSP_0007  108006.0  0.9538  0.0251  253.0836  173.1421
+LSP_0008    2505.0  0.9737  0.0160  292.3418  169.4172
+  BL分组 + 服务商校准 calib[c-14,c-7) m2 (2pp/1pp)                      ME  126.27 on   0.00 sev   0.00 A  126.27
+  LGB + 服务商CQR calib[c-14,c-7) m2 (2pp/1pp)                      ME  121.67 on   0.00 sev   0.00 A  121.67
+  -- calib[c-10,c-3): n 623,054 unsigned 0.599
+  BL分组 + 服务商校准 calib[c-10,c-3) m0 (0/0)                          ME  135.33 on   0.00 sev   8.96 A  144.30
+  LGB + 服务商CQR calib[c-10,c-3) m0 (0/0)                          ME  139.54 on   0.00 sev   2.09 A  141.63
+  BL分组 + 服务商校准 calib[c-10,c-3) m1 (1pp/0.5pp)                    ME  145.25 on   0.00 sev   4.17 A  149.41
+  LGB + 服务商CQR calib[c-10,c-3) m1 (1pp/0.5pp)                    ME  149.02 on   0.00 sev   0.00 A  149.02
+  BL分组 + 服务商校准 calib[c-10,c-3) m2 (2pp/1pp)                      ME  156.51 on   0.00 sev   0.00 A  156.51
+  LGB + 服务商CQR calib[c-10,c-3) m2 (2pp/1pp)                      ME  160.66 on   0.00 sev   0.00 A  160.66
+
+== fold 2026-09-15: fit 2,244,699 val 583,523
+  BL max(Q.94,Q.985-24) 分组 [sign<c 全部]                           ME  103.69 on   0.00 sev  20.73 A  124.41
+  LGB q0.94 trained 85s
+  LGB q0.985 trained 76s
+  top features: shpp_city_nm, shpp_chnl, s_issue_dow_q90, h_y_q90, shpp_prvn_nm, issue_minus_pay_h, h_y_q97, start_airport_cd, weight, s_shpp_city_nm_n, issue_hour, h_y_q50
+  LGB raw max(Q.94,Q.985-24)                                     ME   87.46 on   0.00 sev  43.47 A  130.93
+  [诊断] BL分组 + 验证集oracle校准                                        ME   92.28 on   0.00 sev   0.46 A   92.75
+  [诊断] LGB + 验证集oracle校准                                         ME   84.64 on   0.00 sev   0.24 A   84.88
+  -- calib[c-25,c-18): n 701,174 unsigned 0.003
+  BL分组 + 服务商校准 calib[c-25,c-18) m0 (0/0)                         ME   84.22 on   0.00 sev  53.75 A  137.97
+  LGB + 服务商CQR calib[c-25,c-18) m0 (0/0)                         ME   67.53 on  12.95 sev  78.42 A  158.89
+  BL分组 + 服务商校准 calib[c-25,c-18) m1 (1pp/0.5pp)                   ME   92.87 on   0.00 sev  34.16 A  127.03
+  LGB + 服务商CQR calib[c-25,c-18) m1 (1pp/0.5pp)                   ME   74.80 on   0.17 sev  53.21 A  128.18
+  BL分组 + 服务商校准 calib[c-25,c-18) m2 (2pp/1pp)                     ME  103.53 on   0.00 sev  20.37 A  123.90
+  LGB + 服务商CQR calib[c-25,c-18) m2 (2pp/1pp)                     ME   84.23 on   0.00 sev  31.40 A  115.63
+  -- calib[c-14,c-7): n 704,165 unsigned 0.194
+  BL分组 + 服务商校准 calib[c-14,c-7) m0 (0/0)                          ME  105.78 on   0.00 sev  25.61 A  131.39
+  LGB + 服务商CQR calib[c-14,c-7) m0 (0/0)                          ME   98.21 on   0.00 sev  25.65 A  123.86
+  BL分组 + 服务商校准 calib[c-14,c-7) m1 (1pp/0.5pp)                    ME  115.42 on   0.00 sev  14.22 A  129.64
+  LGB + 服务商CQR calib[c-14,c-7) m1 (1pp/0.5pp)                    ME  107.34 on   0.00 sev  15.24 A  122.58
+                 n  ontime  severe     meanT     meany
+g                                                     
+LSP_0001    5179.0  0.9299  0.0440  248.3538  135.8952
+LSP_0002  108222.0  0.9847  0.0109  342.0526  191.4163
+LSP_0003   49907.0  0.9934  0.0043  341.1136  196.7189
+LSP_0004   15153.0  0.9636  0.0331  484.1500  235.1225
+LSP_0005    4221.0  0.9789  0.0100  265.4048  173.6155
+LSP_0006  288441.0  0.9652  0.0204  241.4494  149.8269
+LSP_0007  110088.0  0.9295  0.0434  255.6313  186.0752
+LSP_0008    2312.0  0.9572  0.0264  301.8136  173.7907
+  BL分组 + 服务商校准 calib[c-14,c-7) m2 (2pp/1pp)                      ME  126.85 on   0.00 sev   5.13 A  131.98
+  LGB + 服务商CQR calib[c-14,c-7) m2 (2pp/1pp)                      ME  118.90 on   0.00 sev   4.34 A  123.25
+  -- calib[c-10,c-3): n 693,346 unsigned 0.579
+  BL分组 + 服务商校准 calib[c-10,c-3) m0 (0/0)                          ME  125.60 on   0.00 sev  28.28 A  153.88
+  LGB + 服务商CQR calib[c-10,c-3) m0 (0/0)                          ME  128.38 on   0.00 sev  18.42 A  146.80
+  BL分组 + 服务商校准 calib[c-10,c-3) m1 (1pp/0.5pp)                    ME  135.86 on   0.00 sev  18.74 A  154.60
+  LGB + 服务商CQR calib[c-10,c-3) m1 (1pp/0.5pp)                    ME  137.80 on   0.00 sev   9.65 A  147.45
+  BL分组 + 服务商校准 calib[c-10,c-3) m2 (2pp/1pp)                      ME  146.88 on   0.00 sev  10.83 A  157.71
+  LGB + 服务商CQR calib[c-10,c-3) m2 (2pp/1pp)                      ME  149.37 on   0.00 sev   4.31 A  153.67
+
+严格版 A：
+ fold                                          2026-09-03  2026-09-09  2026-09-15    mean
+scheme                                                                                  
+BL max(Q.94,Q.985-24) 分组 [sign<c 全部]              110.68      112.66      124.41  115.92
+LGB raw max(Q.94,Q.985-24)                        122.79      102.10      130.93  118.61
+[诊断] BL分组 + 验证集oracle校准                            90.35       86.99       92.74   90.03
+[诊断] LGB + 验证集oracle校准                             78.25       72.15       84.88   78.43
+BL分组 + 服务商校准 calib[c-25,c-18) m0 (0/0)            115.96      121.02      137.97  124.99
+LGB + 服务商CQR calib[c-25,c-18) m0 (0/0)            105.64      121.32      158.89  128.62
+BL分组 + 服务商校准 calib[c-25,c-18) m1 (1pp/0.5pp)      114.84      116.56      127.03  119.48
+LGB + 服务商CQR calib[c-25,c-18) m1 (1pp/0.5pp)       96.60      102.43      128.18  109.07
+BL分组 + 服务商校准 calib[c-25,c-18) m2 (2pp/1pp)        119.09      114.78      123.90  119.26
+LGB + 服务商CQR calib[c-25,c-18) m2 (2pp/1pp)         98.89      100.78      115.63  105.10
+BL分组 + 服务商校准 calib[c-14,c-7) m0 (0/0)             124.19      121.38      131.39  125.65
+LGB + 服务商CQR calib[c-14,c-7) m0 (0/0)             112.49      105.43      123.86  113.92
+BL分组 + 服务商校准 calib[c-14,c-7) m1 (1pp/0.5pp)       118.96      122.13      129.64  123.58
+LGB + 服务商CQR calib[c-14,c-7) m1 (1pp/0.5pp)       108.46      111.16      122.58  114.07
+BL分组 + 服务商校准 calib[c-14,c-7) m2 (2pp/1pp)         123.44      126.27      131.98  127.23
+LGB + 服务商CQR calib[c-14,c-7) m2 (2pp/1pp)         112.03      121.67      123.25  118.98
+BL分组 + 服务商校准 calib[c-10,c-3) m0 (0/0)             152.01      144.30      153.88  150.06
+LGB + 服务商CQR calib[c-10,c-3) m0 (0/0)             133.27      141.63      146.80  140.57
+BL分组 + 服务商校准 calib[c-10,c-3) m1 (1pp/0.5pp)       150.49      149.41      154.60  151.50
+LGB + 服务商CQR calib[c-10,c-3) m1 (1pp/0.5pp)       139.38      149.02      147.45  145.28
+BL分组 + 服务商校准 calib[c-10,c-3) m2 (2pp/1pp)         155.58      156.51      157.71  156.60
+LGB + 服务商CQR calib[c-10,c-3) m2 (2pp/1pp)         151.26      160.66      153.67  155.20
+total 4213s
