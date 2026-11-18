@@ -1,0 +1,4 @@
+﻿fold,repeated_support_carriers,all_carriers,covered_packages,all_packages,covered_share
+dev1,0,8,0,797033,0.0
+dev2,0,8,0,899162,0.0
+holdout,0,8,0,904093,0.0
