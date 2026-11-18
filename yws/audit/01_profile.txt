@@ -1,0 +1,253 @@
+
+### train schema
+              column_name column_type
+                   pkg_no     VARCHAR
+            pkg_goods_cnt      BIGINT
+                   weight      DOUBLE
+          shpp_country_nm     VARCHAR
+             shpp_prvn_nm     VARCHAR
+             shpp_city_nm     VARCHAR
+           stk_cate_tp_nm     VARCHAR
+                shpp_chnl     VARCHAR
+           lgs_company_nm     VARCHAR
+             combine_flag     VARCHAR
+             combine_type     VARCHAR
+         start_airport_cd     VARCHAR
+           end_airport_cd     VARCHAR
+            mode_category     VARCHAR
+                 pay_mthd     VARCHAR
+              business_tp     VARCHAR
+           operation_type     VARCHAR
+                route_cat     VARCHAR
+                sale_area     VARCHAR
+          send_country_nm     VARCHAR
+             shpp_post_no     VARCHAR
+                 pay_time   TIMESTAMP
+               issue_time   TIMESTAMP
+              occupy_time   TIMESTAMP
+                pack_time   TIMESTAMP
+             preshpp_time   TIMESTAMP
+            closebox_time   TIMESTAMP
+               start_time   TIMESTAMP
+         task_finish_time   TIMESTAMP
+             sending_time   TIMESTAMP
+          goods_send_time   TIMESTAMP
+    combine_pkg_send_time   TIMESTAMP
+         fillcarshpp_time   TIMESTAMP
+        fillcarcmplt_time   TIMESTAMP
+         plantakeoff_time   TIMESTAMP
+             takeoff_time   TIMESTAMP
+arrived_unload_place_time   TIMESTAMP
+        tran_arrival_time     VARCHAR
+       customs_clear_time   TIMESTAMP
+   outbound_transfer_time   TIMESTAMP
+      fully_released_time   TIMESTAMP
+              arrive_time   TIMESTAMP
+                      noa     VARCHAR
+             arriving_gha     VARCHAR
+                  stocked     VARCHAR
+             out_of_stock     VARCHAR
+      waiting_for_pick_up     VARCHAR
+          arriving_lm_hub     VARCHAR
+           fm_arrive_time     VARCHAR
+          fm_collect_time   TIMESTAMP
+              accept_time   TIMESTAMP
+             outsend_time   TIMESTAMP
+                shpp_time   TIMESTAMP
+       merchant_shpp_time   TIMESTAMP
+          subfillcar_time   TIMESTAMP
+         mainreceive_time   TIMESTAMP
+             subpack_time   TIMESTAMP
+         subclosebox_time   TIMESTAMP
+           subarrive_time     VARCHAR
+            status_7_time     VARCHAR
+            status_8_time     VARCHAR
+    wait_for_collect_time   TIMESTAMP
+         collectsign_time   TIMESTAMP
+  outsendcollectsign_time   TIMESTAMP
+sub_transport_time_parsed   TIMESTAMP
+                sign_time   TIMESTAMP
+            y_total_hours      DOUBLE
+
+### 23 common columns: null rate & cardinality
+             col  tr_null  te_null  tr_nuniq  te_nuniq
+          pkg_no 0.000000 0.000000   5267074    911415
+   pkg_goods_cnt 0.000000 0.000000       326       141
+          weight 0.000000 0.000000     13017      8428
+ shpp_country_nm 0.000000 0.000000         1         1
+    shpp_prvn_nm 0.000000 0.000000       121       106
+    shpp_city_nm 0.000000 0.000000     19453     14962
+  stk_cate_tp_nm 0.000000 0.000000         9         9
+       shpp_chnl 0.000000 0.000000       239       228
+  lgs_company_nm 0.000000 0.000000         8         8
+    combine_flag 0.000000 0.000000         2         2
+    combine_type 0.972827 0.986984         3         2
+start_airport_cd 0.562048 0.561817        24        21
+  end_airport_cd 0.562049 0.561817         7         7
+   mode_category 0.000000 0.000000         4         4
+        pay_mthd 0.000000 0.000000         1         1
+     business_tp 0.000000 0.000000         2         2
+  operation_type 0.000000 0.000000         4         4
+       route_cat 0.562049 0.561817         2         2
+       sale_area 0.000000 0.000000         2         2
+ send_country_nm 0.664255 0.650030         1         1
+    shpp_post_no 0.000000 0.000000   2891530    639387
+        pay_time 0.000000 0.000000   2708430    471711
+      issue_time 0.000000 0.000000   2592866    447887
+
+### dup pkg_no
+ tr_dup  te_dup  overlap
+      0       0        0
+
+### label overall
+      n       mean                                                                                  q10_50_90_97_99        mn          mx            max_sign
+5267074 173.962263 [92.40611111111112, 165.13166666666666, 257.5779722222223, 323.46400833333297, 389.405013888887] 15.461944 2130.661667 2026-11-05 00:12:01
+
+### label by pay date (censoring check)
+         d      n  mean   p50   p90   p97
+2026-08-01 118150 191.9 179.7 284.7 352.3
+2026-08-02 118347 186.4 173.3 269.0 357.3
+2026-08-03 136591 186.9 181.9 279.1 356.4
+2026-08-04 116576 183.3 174.7 263.7 338.1
+2026-08-05 110962 184.5 174.7 274.9 338.0
+2026-08-06 117651 183.9 171.8 280.4 332.4
+2026-08-07 121911 185.0 172.5 268.8 341.5
+2026-08-08 114601 189.1 181.0 269.3 352.1
+2026-08-09 115032 188.4 185.4 276.2 351.1
+2026-08-10 126735 184.1 183.4 275.2 346.8
+2026-08-11 102937 184.3 179.7 272.8 333.4
+2026-08-12 100083 176.3 167.8 256.8 316.6
+2026-08-13 107429 170.3 160.7 252.7 312.8
+2026-08-14 113501 172.0 163.2 256.9 307.3
+2026-08-15 107584 176.4 166.4 252.0 317.3
+2026-08-16 107994 174.0 163.2 252.0 325.4
+2026-08-17 120441 170.5 165.2 243.3 311.3
+2026-08-18  95803 174.4 164.8 257.9 331.0
+2026-08-19  93794 170.0 161.4 247.1 310.1
+2026-08-20 102153 166.3 156.3 243.0 301.9
+2026-08-21 105515 172.7 164.0 259.2 308.9
+2026-08-22  97703 174.2 166.6 251.0 304.4
+2026-08-23 101727 172.0 163.4 248.9 298.0
+2026-08-24 113566 169.2 167.5 240.1 289.5
+2026-08-25  93949 166.3 161.2 238.5 305.1
+2026-08-26  90000 164.1 157.2 235.5 325.7
+2026-08-27  98714 162.0 154.1 232.7 307.1
+2026-08-28  99046 165.2 156.5 260.0 295.4
+2026-08-29  92815 169.8 160.0 258.6 303.4
+2026-08-30  86352 163.6 145.8 241.3 314.5
+2026-08-31  43160 150.6 129.1 229.7 356.7
+2026-09-01  97089 171.4 168.1 255.4 333.2
+2026-09-02  95908 169.7 164.2 255.0 322.9
+2026-09-03 102289 171.4 160.3 267.1 323.5
+2026-09-04 103527 172.7 161.9 260.5 314.2
+2026-09-05  94729 177.7 170.6 258.0 310.8
+2026-09-06  99908 173.3 164.8 250.8 309.6
+2026-09-07 110715 171.4 167.8 247.1 310.2
+2026-09-08 102018 172.8 164.9 253.1 326.7
+2026-09-09  87077 168.1 160.2 245.5 311.9
+2026-09-10  97892 162.6 155.2 237.4 297.5
+2026-09-11 101007 164.1 156.1 252.5 297.0
+2026-09-12  95449 171.3 162.8 250.7 305.2
+2026-09-13 104683 168.8 159.6 246.9 305.4
+2026-09-14 120438 166.2 163.5 239.2 304.8
+2026-09-15  94341 167.4 163.0 244.6 325.4
+2026-09-16  93105 170.8 164.8 252.0 313.2
+2026-09-17  99053 170.0 164.0 255.6 308.2
+2026-09-18 102139 172.8 167.0 258.9 309.0
+2026-09-19  93601 174.8 167.0 254.1 312.6
+2026-09-20 101284 168.8 162.2 241.7 304.4
+
+### test volume by pay date
+         d      n
+2026-09-21 121462
+2026-09-22  96701
+2026-09-23  95561
+2026-09-24 104342
+2026-09-25 106929
+2026-09-26  97542
+2026-09-27 102098
+2026-09-28 113831
+2026-09-29  72949
+
+### issue - pay hours
+    s                                                                               q
+train                [0.52, 0.6983333333333334, 20.09777777777778, 79.75529999999951]
+ test [0.5188888888888888, 0.6958333333333333, 17.975999999999996, 68.03099999999995]
+
+### carriers: train vs test
+       g    n_tr   n_te  te_pct  mean_y  mean_aug   p90   p97
+LSP_0006 2587561 458515   50.31   155.4     159.0 233.1 284.1
+LSP_0002 1006428 160892   17.65   197.8     199.1 282.2 355.1
+LSP_0007  916359 156860   17.21   171.1     169.0 243.9 308.4
+LSP_0003  478858  79433    8.72   212.0     216.0 282.9 346.2
+LSP_0004  160584  24656    2.71   240.9     241.8 379.6 523.9
+LSP_0001   36397  20353    2.23   129.3     126.3 214.0 281.1
+LSP_0005   42108   6776    0.74   176.1     174.9 218.1 265.8
+LSP_0008   38779   3930    0.43   156.0     152.5 232.1 299.2
+
+### test codes unseen in train
+             col  te_rows_unseen  n_new_codes
+ shpp_country_nm               0            0
+    shpp_prvn_nm               0            0
+    shpp_city_nm             392          329
+  stk_cate_tp_nm               0            0
+       shpp_chnl            2985            2
+  lgs_company_nm               0            0
+    combine_flag               0            0
+    combine_type               0            0
+start_airport_cd               0            0
+  end_airport_cd               0            0
+   mode_category               0            0
+        pay_mthd               0            0
+     business_tp               0            0
+  operation_type               0            0
+       route_cat               0            0
+       sale_area               0            0
+ send_country_nm               0            0
+    shpp_post_no          430791       375283
+
+### timestamp columns: null rate in train
+                      col  null_rate
+              occupy_time      0.339
+                pack_time      0.339
+             preshpp_time      0.000
+            closebox_time      0.000
+               start_time      0.000
+         task_finish_time      0.350
+             sending_time      0.000
+          goods_send_time      0.000
+    combine_pkg_send_time      0.000
+         fillcarshpp_time      0.000
+        fillcarcmplt_time      0.565
+         plantakeoff_time      0.562
+             takeoff_time      0.463
+arrived_unload_place_time      0.565
+        tran_arrival_time      1.000
+       customs_clear_time      0.463
+   outbound_transfer_time      0.562
+      fully_released_time      0.562
+              arrive_time      0.471
+                      noa      1.000
+             arriving_gha      1.000
+                  stocked      1.000
+             out_of_stock      1.000
+      waiting_for_pick_up      1.000
+          arriving_lm_hub      1.000
+           fm_arrive_time      1.000
+          fm_collect_time      0.663
+              accept_time      0.000
+             outsend_time      0.000
+                shpp_time      0.000
+       merchant_shpp_time      0.661
+          subfillcar_time      0.973
+         mainreceive_time      0.973
+             subpack_time      0.987
+         subclosebox_time      0.987
+           subarrive_time      1.000
+            status_7_time      1.000
+            status_8_time      1.000
+    wait_for_collect_time      0.994
+         collectsign_time      0.000
+  outsendcollectsign_time      0.000
+sub_transport_time_parsed      0.982
+                sign_time      0.000

@@ -1,0 +1,22 @@
+  print(va_r.groupby("g").apply(lambda d: pd.Series(dict(n=len(d), ontime=(d.y<=d["T"]).mean(), severe=((d.y-d["T"])>24).mean(), meanT=d["T"].mean(), meany=d.y.mean()))).round(4).to_string())
+train 3259645 valid 583523 valid mean y 170.75
+                                     model    ME  pen_on  pen_sev       B       A  meanT  min_r  max_s
+                             B0 global P90 87.81  142.64   206.93  230.45  437.38  258.6 0.6673 0.2622
+               B0' global mean (no buffer)  3.28 1406.56  1147.73 1409.83 2557.56  174.0 0.3779 0.5448
+                            B1 carrier P90 81.72  111.20   184.87  192.93  377.80  252.5 0.8127 0.1224
+       B2 carrier×chnl×prov P90 (fallback) 56.86  107.59   178.90  164.46  343.36  227.6 0.8106 0.1220
+ B3 alloc carrier×chnl×prov, train-cov 0.9 54.53  120.65   197.89  175.19  373.07  225.3 0.8175 0.1233
+B3 alloc carrier×chnl×prov, train-cov 0.92 61.76   73.57   161.40  135.33  296.73  232.5 0.8391 0.1107
+B3 alloc carrier×chnl×prov, train-cov 0.94 71.87   32.53   113.37  104.40  217.77  242.6 0.8681 0.0848
+
+B2 per-carrier on-time / severe on valid:
+                 n  ontime  severe     meanT     meany
+g                                                     
+LSP_0001    5179.0  0.8336  0.1180  198.5159  135.8952
+LSP_0002  108222.0  0.9036  0.0559  255.3299  191.4163
+LSP_0003   49907.0  0.9491  0.0229  277.9619  196.7189
+LSP_0004   15153.0  0.8947  0.0824  360.5943  235.1225
+LSP_0005    4221.0  0.8775  0.0602  216.3510  173.6155
+LSP_0006  288441.0  0.9028  0.0512  200.2482  149.8269
+LSP_0007  110088.0  0.8684  0.0782  232.9062  186.0752
+LSP_0008    2312.0  0.8106  0.1220  219.0759  173.7907
