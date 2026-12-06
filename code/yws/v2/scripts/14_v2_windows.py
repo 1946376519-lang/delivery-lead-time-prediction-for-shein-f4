@@ -3,6 +3,7 @@
 结构同 12（最好配置）：fit 付款 < c−25 且 sign<c；calib 付款 ∈ [c−25, c−18)（删失感知）；val 完整标签。
 队友方法对照：按服务商 max(P90, P97−24)，用 c 前已签收标签（即他们的截尾口径）。
 预测缓存到 experiments/cache/（本机，派生数据，不外传）。
+2026-12 起：缓存文件名带“数据 + 配置 + 代码”的指纹，换了训练数据或参数会自动重算，不会误用旧结果。
 """
 import sys, time; from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -22,9 +23,29 @@ SELECT, HOLDOUT = ["本组折1", "本组折2"], "本组折3[留出]"
 GRID_ON, GRID_SV = [0.0, 0.01, 0.02, 0.03], [0.0, 0.005, 0.01, 0.015, 0.02]
 
 
+CODE_FILES = ["f4lib.py", "12_lgb_cqr.py", "14_v2_windows.py"]
+
+
+def cache_key(df, c, vd):
+    """本窗口缓存的指纹 = 会用到的全部数据行（付款早于评分段结束，含训练池、校准池、评分段，全部列）
+    + 训练配置（抽样票数、轮数、LightGBM 参数、种子、分位点、版本）+ 相关代码文件内容。
+    任何一项变了，指纹就变，程序自动重算；指纹相同才复用旧结果。"""
+    import lightgbm
+    rows = (df.pay_time < L.day(c) + pd.Timedelta(days=vd)).values
+    here = Path(__file__).resolve().parent
+    code = [(n, (here / n).read_bytes()) for n in CODE_FILES]
+    cfg = dict(N_FIT=M.N_FIT, ROUNDS=M.ROUNDS, PARAMS=M.PARAMS, SEED=M.SEED, QA=M.QA, QB=M.QB,
+               lgb=lightgbm.__version__, c=c, vd=vd)
+    return L.fingerprint(df, rows, (cfg, code))
+
+
 def get_window(df, name, c, vd):
-    f = CACHE / f"{c}_{vd}.npz"
-    if f.exists(): return dict(np.load(f, allow_pickle=True))
+    key = cache_key(df, c, vd)
+    f = CACHE / f"{c}_{vd}_{key}.npz"
+    if f.exists():
+        print(f"  {name}: 数据和配置都没变（指纹 {key}），复用缓存", flush=True)
+        return dict(np.load(f, allow_pickle=True))
+    print(f"  {name}: 没有匹配的缓存（指纹 {key}），重新训练", flush=True)
     fit, cal, val, yc, fc = L.fold_split(df, c, 18, 7, vd, fit_gap=25)
     pool = df[fit]
     stats = M.hist_stats(pool, df[fit | cal | val])

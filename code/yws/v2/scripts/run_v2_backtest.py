@@ -6,7 +6,9 @@
      使 T = max(Q0.94 + da, Q0.985 − 24 + db) 在校准池上准时率 ≥ 90%+余量、严重超时 ≤ 3%−余量，且平均承诺最短；
   3. v1：所有物流商统一余量（准时 +2 个百分点、严重 −1 个百分点）；
      v2：每家物流商从余量网格里各自选一组，只用折 1、折 2 选，折 3 是留出段。
-预期（本机 2026-11-18 首次运行）：v2 = 84.62 / 80.65 / 96.16；v1 = 99.17 / 103.11 / 115.92。
+历史成绩（2026-11-18，当时校准池未要求“切分时已入仓”、无下限）：v2 = 84.62 / 80.65 / 96.16；v1 = 99.17 / 103.11 / 115.92。
+2026-12 起：校准池只用切分时已入仓的包裹；v1、v2 都另报“加承诺下限”的成绩（三位小数向上取整，同提交文件）。
+训练配置：100 万票 / 400 轮（14_v2_windows.py 里设定），和最终提交脚本的默认配置不同，见 README。
 用法：python -I scripts/run_v2_backtest.py            # 三段，约 15–25 分钟（首次需训练，之后读缓存）
       python -I scripts/run_v2_backtest.py --all      # 另加 4 个队友窗口（原 14 号脚本的 7 段）
 输出：experiments/v2_backtest_results.csv（只有汇总分数）
@@ -26,14 +28,15 @@ V1_MARGIN = (0.02, 0.01)
 
 def main():
     t0 = time.time()
+    print(f"训练配置：抽样 {M.N_FIT:,} 票、{M.ROUNDS} 轮", flush=True)
     df = L.load_train(); print(f"读入训练集 {len(df):,} 票，{time.time()-t0:.0f}s", flush=True)
     W, GAP = {}, {}
     for name, c, vd in WINDOWS:
         t1 = time.time(); W[name] = W14.get_window(df, name, c, vd)
         _, _, val, _, _ = L.fold_split(df, c, 18, 7, vd, fit_gap=25)
         assert np.array_equal(W[name]["y_val"], df.y.values[val]), "缓存与数据不一致，请删除 experiments/cache 后重跑"
-        GAP[name] = df.issue_minus_pay_h.values[val].astype(float)
-        print(f"{name} 预测就绪 {time.time()-t1:.0f}s", flush=True)
+        GAP[name] = df.gap_us.values[val]
+        print(f"{name} 预测就绪 {time.time()-t1:.0f}s；校准池里因切分时未入仓被排除 {L.cal_not_issued(df, c)} 票", flush=True)
     del df
     # 每段、每组余量 → 各家平移量
     CAL = {}
@@ -62,12 +65,13 @@ def main():
         T1 = M.apply_cal(g, w["pa_v"], w["pb_v"], M.calibrate(w["g_cal"], w["pa_c"], w["pb_c"], w["yc"], w["fc"],
                                                               dict(w["surv_k"].tolist()), *V1_MARGIN))
         T2 = M.apply_cal(g, w["pa_v"], w["pb_v"], {k: CAL[(name, *pick[k])][k] for k in carriers})
-        T3 = np.maximum(T2, np.nan_to_num(GAP[name]))
-        for scheme, T in (("v1 统一余量", T1), ("v2 按物流商选余量", T2), ("v2 + 已过时间下限", T3)):
+        gap = GAP[name].astype(float)
+        for scheme, T in (("v1 统一余量（无下限）", T1), ("v1 + 下限", L.promise_floor(T1, GAP[name])[0]),
+                          ("v2 按物流商选余量（无下限）", T2), ("v2 + 下限", L.promise_floor(T2, GAP[name])[0])):
             r = L.score(g, y, T)
-            rows.append(dict(window=name, scheme=scheme, **{k: round(float(v), 2) for k, v in r.items()},
+            rows.append(dict(window=name, scheme=scheme, **{k: round(float(v), 3) for k, v in r.items()},
                              mean_promise=round(float(T.mean()), 2), mean_actual=round(float(y.mean()), 2),
-                             below_elapsed=int((T < np.nan_to_num(GAP[name])).sum())))
+                             below_elapsed=int((T * 3_600_000_000 < gap).sum())))
     res = pd.DataFrame(rows); res.to_csv(L.ROOT / "experiments/v2_backtest_results.csv", index=False)
     pd.set_option("display.width", 200)
     print("\n严格版 A（越低越好）：\n", res.pivot_table(index="window", columns="scheme", values="A", sort=False).to_string())
