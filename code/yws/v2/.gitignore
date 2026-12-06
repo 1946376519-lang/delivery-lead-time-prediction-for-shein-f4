@@ -2,5 +2,7 @@
 data/
 experiments/cache/
 experiments/14_margins.json
+experiments/v2_forward_margins.json
+experiments/*.tmp
 submissions/
 __pycache__/

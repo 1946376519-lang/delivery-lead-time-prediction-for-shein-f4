@@ -1,78 +1,89 @@
-"""v2 一键回测：复现 v2 在三段上的分数，并报告 v1 对照和“承诺 ≥ 已过时间”下限的影响。
+"""回测入仓时的承诺。--offline-select 额外显示用两批事后结果选余量的研究成绩。"""
+import importlib.util
+import itertools
+import sys
+import time
+from pathlib import Path
 
-逻辑全部复用 14_v2_windows.py / 12_lgb_cqr.py（不改算法）：
-  1. 每段：训练池（付款早于切分 25 天、切分前已签收）训练 LightGBM Q0.94、Q0.985；
-  2. 校准池（切分前 25 到 18 天付款，未签收的按删失处理）上，每家物流商找平移量 (da, db)，
-     使 T = max(Q0.94 + da, Q0.985 − 24 + db) 在校准池上准时率 ≥ 90%+余量、严重超时 ≤ 3%−余量，且平均承诺最短；
-  3. v1：所有物流商统一余量（准时 +2 个百分点、严重 −1 个百分点）；
-     v2：每家物流商从余量网格里各自选一组，只用折 1、折 2 选，折 3 是留出段。
-预期（本机 2026-11-18 首次运行）：v2 = 84.62 / 80.65 / 96.16；v1 = 99.17 / 103.11 / 115.92。
-用法：python -I scripts/run_v2_backtest.py            # 三段，约 15–25 分钟（首次需训练，之后读缓存）
-      python -I scripts/run_v2_backtest.py --all      # 另加 4 个队友窗口（原 14 号脚本的 7 段）
-输出：experiments/v2_backtest_results.csv（只有汇总分数）
-      experiments/14_margins.json（各家物流商选定的余量，供 13_final_submit.py v2 使用；按团队规则留在本机，不上传）
-      experiments/cache/（逐票预测缓存，留在本机）
-"""
-import sys, time, json, itertools; from pathlib import Path
+import numpy as np
+import pandas as pd
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import importlib.util, numpy as np, pandas as pd
 import f4lib as L
-spec = importlib.util.spec_from_file_location("w14", Path(__file__).with_name("14_v2_windows.py"))
-W14 = importlib.util.module_from_spec(spec); spec.loader.exec_module(W14); M = W14.M
+import margin_policy as policy
 
-WINDOWS = W14.WINDOWS if "--all" in sys.argv else W14.WINDOWS[:3]
-V1_MARGIN = (0.02, 0.01)
+spec = importlib.util.spec_from_file_location("w14", Path(__file__).with_name("14_v2_windows.py"))
+W14 = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(W14)
+M = W14.M
+UNIFORM = (0.02, 0.01)
+SUBMISSION_CUTOFF = "2026-09-21"
 
 
 def main():
     t0 = time.time()
-    df = L.load_train(); print(f"读入训练集 {len(df):,} 票，{time.time()-t0:.0f}s", flush=True)
-    W, GAP = {}, {}
-    for name, c, vd in WINDOWS:
-        t1 = time.time(); W[name] = W14.get_window(df, name, c, vd)
-        _, _, val, _, _ = L.fold_split(df, c, 18, 7, vd, fit_gap=25)
-        assert np.array_equal(W[name]["y_val"], df.y.values[val]), "缓存与数据不一致，请删除 experiments/cache 后重跑"
-        GAP[name] = df.issue_minus_pay_h.values[val].astype(float)
-        print(f"{name} 预测就绪 {time.time()-t1:.0f}s", flush=True)
+    windows = W14.WINDOWS if "--all" in sys.argv else W14.WINDOWS[:3]
+    grid = list(itertools.product(W14.GRID_ON, W14.GRID_SV))
+    offline = "--offline-select" in sys.argv
+    df = L.load_train()
+    signature = W14.cache_signature(df)
+    window = {}
+    visibility = {}
+    carriers = sorted(df.lgs_company_nm.astype(str).unique())
+    for name, c, days in windows:
+        visibility[name] = policy.batch_visibility(df, c, days)
+        window[name] = W14.get_window(df, name, c, days, signature)
+        print(name, "预测就绪", flush=True)
     del df
-    # 每段、每组余量 → 各家平移量
-    CAL = {}
-    for name, w in W.items():
-        surv = dict(w["surv_k"].tolist())
-        for mo, ms in itertools.product(W14.GRID_ON, W14.GRID_SV):
-            CAL[(name, mo, ms)] = M.calibrate(w["g_cal"], w["pa_c"], w["pb_c"], w["yc"], w["fc"], surv, mo, ms)
-        print(f"{name} 校准完 {time.time()-t0:.0f}s", flush=True)
-    # v2：每家物流商在折 1、折 2 上选余量（该家对 A 的贡献之和最小）
-    carriers = sorted(set(W[W14.SELECT[0]]["g_val"]))
-    pick = {}
-    for k in carriers:
-        best = None
-        for mo, ms in itertools.product(W14.GRID_ON, W14.GRID_SV):
-            cost = 0.0
-            for name in W14.SELECT:
-                w = W[name]; T = M.apply_cal(w["g_val"], w["pa_v"], w["pb_v"], CAL[(name, mo, ms)])
-                cost += W14.carrier_cost(w["g_val"], w["y_val"], T, k, len(T), None)
-            if best is None or cost < best[0]: best = (cost, mo, ms)
-        pick[k] = best[1:]
-    out_m = L.ROOT / "experiments/14_margins.json"; out_m.parent.mkdir(exist_ok=True)
-    pd.Series(pick).to_json(out_m)
-    rows = []
-    for name, w in W.items():
+    cache, costs = {}, {}
+
+    def adjusted(name, params):
+        key = (name, *params)
+        if key not in cache:
+            w = window[name]
+            cache[key] = M.calibrate(w["g_cal"], w["pa_c"], w["pb_c"], w["yc"], w["fc"],
+                                     dict(w["surv_k"].tolist()), *params)
+        return cache[key]
+
+    def get_costs(name):
+        if name in costs:
+            return costs[name]
+        w = window[name]
         g, y = w["g_val"], w["y_val"]
-        T1 = M.apply_cal(g, w["pa_v"], w["pb_v"], M.calibrate(w["g_cal"], w["pa_c"], w["pb_c"], w["yc"], w["fc"],
-                                                              dict(w["surv_k"].tolist()), *V1_MARGIN))
-        T2 = M.apply_cal(g, w["pa_v"], w["pb_v"], {k: CAL[(name, *pick[k])][k] for k in carriers})
-        T3 = np.maximum(T2, np.nan_to_num(GAP[name]))
-        for scheme, T in (("v1 统一余量", T1), ("v2 按物流商选余量", T2), ("v2 + 已过时间下限", T3)):
-            r = L.score(g, y, T)
-            rows.append(dict(window=name, scheme=scheme, **{k: round(float(v), 2) for k, v in r.items()},
-                             mean_promise=round(float(T.mean()), 2), mean_actual=round(float(y.mean()), 2),
-                             below_elapsed=int((T < np.nan_to_num(GAP[name])).sum())))
-    res = pd.DataFrame(rows); res.to_csv(L.ROOT / "experiments/v2_backtest_results.csv", index=False)
-    pd.set_option("display.width", 200)
-    print("\n严格版 A（越低越好）：\n", res.pivot_table(index="window", columns="scheme", values="A", sort=False).to_string())
-    print("\n承诺短于已过时间的票数：\n", res.pivot_table(index="window", columns="scheme", values="below_elapsed", sort=False).to_string())
-    print(f"\n余量已写入 {out_m}（本机使用，不上传）。总耗时 {time.time()-t0:.0f}s")
+        per = {k: {} for k in np.unique(g)}
+        for p in grid:
+            raw = M.apply_cal(g, w["pa_v"], w["pb_v"], adjusted(name, p))
+            T = L.promise_with_floor(raw, w["elapsed_val"])
+            for k in per:
+                per[k][p] = W14.carrier_cost(g, y, T, k, len(T), None)
+        costs[name] = per
+        return per
+
+    rows = []
+    legacy = policy.choose_offline(W14.SELECT, carriers, grid, get_costs)[0] if offline else None
+    for name, c, _ in windows:
+        w = window[name]
+        pick, used = policy.choose_forward(c, W14.SELECT, visibility, carriers, grid, get_costs)
+        schemes = [("统一92%/2%", dict.fromkeys(carriers, UNIFORM), []), ("按当时可见历史选余量", pick, used)]
+        if offline:
+            schemes.append(("离线诊断：使用前两批完整结果选余量", legacy, W14.SELECT))
+        for label, selected, sources in schemes:
+            by_carrier = {k: adjusted(name, tuple(selected.get(k, UNIFORM)))[k] for k in np.unique(w["g_cal"])}
+            raw = M.apply_cal(w["g_val"], w["pa_v"], w["pb_v"], by_carrier)
+            T = L.promise_with_floor(raw, w["elapsed_val"])
+            result = L.score(w["g_val"], w["y_val"], T)
+            rows.append(dict(window=name, scheme=label, margin_batches=",".join(sources),
+                             n=len(T), **result, mean_promise=T.mean(), mean_actual=w["y_val"].mean(),
+                             raised_to_elapsed=int((raw < w["elapsed_val"]).sum()),
+                             below_elapsed=int((T < w["elapsed_val"]).sum())))
+    path = L.ROOT / "experiments"
+    path.mkdir(exist_ok=True)
+    pick, used = policy.choose_forward(SUBMISSION_CUTOFF, W14.SELECT, visibility, carriers, grid, get_costs)
+    policy.save_forward(path / "v2_forward_margins.json", pick, used, SUBMISSION_CUTOFF, signature)
+    result = pd.DataFrame(rows)
+    result.to_csv(path / "v2_backtest_results.csv", index=False)
+    print(result[["window","scheme","A","below_elapsed","margin_batches"]].to_string(index=False))
+    print(f"完成，用时 {time.time()-t0:.0f} 秒")
 
 
 if __name__ == "__main__":

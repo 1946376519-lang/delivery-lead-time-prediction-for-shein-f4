@@ -19,17 +19,17 @@ PARAMS = dict(learning_rate=0.05, num_leaves=127, min_data_in_leaf=300, feature_
               max_bin=255, num_threads=10, seed=SEED, deterministic=True, force_col_wise=True, verbose=-1)
 LEVELS = [["lgs_company_nm", "shpp_chnl", "shpp_prvn_nm"], ["lgs_company_nm", "shpp_chnl"], ["lgs_company_nm"]]
 SIDE = [["lgs_company_nm", "shpp_city_nm"], ["lgs_company_nm", "zip3"], ["lgs_company_nm", "shpp_chnl", "issue_dow"]]
+HISTORY_QUANTILES = {"y": [0.5, 0.9, 0.97], "st_a": [0.5, 0.9], "st_b": [0.5, 0.9, 0.97]}
 
 
 def hist_stats(pool, target):
     """服务商×渠道×州 的 y / 环节 分位数（分层回退）+ 城市、邮编前三位、流入星期辅助统计。只用 pool（切分前已签收）。"""
     out = pd.DataFrame(index=target.index)
-    spec = {"y": [0.5, 0.9, 0.97], "st_a": [0.5, 0.9], "st_b": [0.5, 0.9, 0.97]}
     vals = {}
     for keys in LEVELS:
         gb = pool.groupby(keys, observed=True)
         st = pd.DataFrame({"n": gb.size()})
-        for col, qs in spec.items():
+        for col, qs in HISTORY_QUANTILES.items():
             q = gb[col].quantile(qs).unstack()
             for qq in qs:
                 st[f"h_{col}_q{int(qq*100)}"] = q[qq]
@@ -52,6 +52,75 @@ def hist_stats(pool, target):
         out[f"s_{tag}_q50"] = m.q50.astype("float32"); out[f"s_{tag}_q90"] = m.q90.astype("float32")
         out[f"s_{tag}_n"] = m.n.astype("float32")
     return out
+
+
+def _groups_without_self(pool, keys, positions):
+    # Reserve code zero for rows with a missing group key (as in groupby/dropna).
+    codes = pool.groupby(keys, observed=True, sort=False).ngroup().fillna(-1).to_numpy(dtype=np.intp) + 1
+    sizes = np.bincount(codes)
+    starts = np.cumsum(sizes) - sizes
+    counts = sizes[codes[positions]] - 1
+    counts[codes[positions] == 0] = 0
+    return codes, starts, counts
+
+
+def _quantiles_without_self(values, codes, starts, positions, eligible, quantiles):
+    """Linear quantiles after deleting each target's own observation from its group."""
+    observed = ~np.isnan(values)
+    own_codes = codes[positions]
+    remaining = np.bincount(codes[observed], minlength=len(starts))[own_codes] - observed[positions]
+    active = np.flatnonzero(eligible & (remaining > 0))
+    rows = positions[active]
+    # Sort once per measurement and grouping. NaNs sort after every observed value.
+    order = np.lexsort((values, codes))
+    ordered = values[order]
+    rank = np.empty(len(order), dtype=np.intp)
+    rank[order] = np.arange(len(order))
+    own_rank = rank[rows]
+    start = starts[codes[rows]]
+    for q in quantiles:
+        location = (remaining[active] - 1) * q
+        lower = np.floor(location).astype(np.intp)
+        fraction = location - lower
+        lo = start + lower
+        hi = start + np.ceil(location).astype(np.intp)
+        # Translate ranks in the shortened group back into the original sorted array.
+        lo += lo >= own_rank
+        hi += hi >= own_rank
+        result = np.full(len(positions), np.nan, dtype=np.float32)
+        result[active] = ordered[lo] + fraction * (ordered[hi] - ordered[lo])
+        yield q, result
+
+
+def training_hist_stats(pool, training_index):
+    """Calculate the existing 18 features from all other signed historical parcels."""
+    index = pd.Index(training_index)
+    positions = pool.index.get_indexer(index)
+    if (positions < 0).any() or not index.is_unique:
+        raise ValueError("Training parcels must identify distinct rows in the history pool")
+    columns = {}
+    for level, keys in enumerate(LEVELS):
+        codes, starts, counts = _groups_without_self(pool, keys, positions)
+        eligible = counts >= 200
+        if level == 0:
+            columns["h_n_fine"] = np.where(eligible, counts, np.nan)
+        for col, quantiles in HISTORY_QUANTILES.items():
+            for q, values in _quantiles_without_self(pool[col].to_numpy(dtype=float), codes, starts,
+                                                     positions, eligible, quantiles):
+                name = f"h_{col}_q{int(q*100)}"
+                if level == 0:
+                    columns[name] = values
+                else:
+                    np.copyto(columns[name], values, where=np.isnan(columns[name]))
+    for keys in SIDE:
+        tag = keys[-1]
+        codes, starts, counts = _groups_without_self(pool, keys, positions)
+        eligible = counts >= 50
+        for q, values in _quantiles_without_self(pool.y.to_numpy(dtype=float), codes, starts,
+                                                 positions, eligible, (0.5, 0.9)):
+            columns[f"s_{tag}_q{int(q*100)}"] = values
+        columns[f"s_{tag}_n"] = np.where(eligible, counts, np.nan).astype("float32")
+    return pd.DataFrame(columns, index=index)
 
 
 FEATS = L.BASE_NUM + L.CAT
@@ -101,8 +170,16 @@ def calibrate(g, qa, qb, y, f, surv, m_on, m_sv, grid=np.arange(-80, 161, 6), ca
                 da = (lo + hi) / 2; r, sv = rates(np.maximum(a + da, bb))
                 lo, hi = (lo, da) if (r >= 0.90 + mo and sv <= 0.03 - ms) else (da, hi)
             T = np.maximum(a + hi, bb)
+            # If no bisection trial passed, hi is still the original upper bound.
+            # It can be infeasible, or be the only feasible endpoint in the interval.
+            if hi == 600.0:
+                r, sv = rates(T)
+                if not (r >= 0.90 + mo and sv <= 0.03 - ms):
+                    continue
             if best is None or T.mean() < best[0]:
                 best = (T.mean(), hi, db)
+        if best is None:
+            raise ValueError(f"物流商 {k} 在本轮校准网格内无可行解，要求准时率 ≥ {0.90 + mo:.4%}，严重超时率 ≤ {0.03 - ms:.4%}")
         res[k] = best[1:]
     return res
 
@@ -146,26 +223,32 @@ def main():
         pool = df[fit]; surv = surv_tables(pool)
         print(f"\n== fold {c}: fit {fit.sum():,} val {val.sum():,}", flush=True)
         g_val = df.lgs_company_nm[val].astype(str).values; y_val = df.y[val].values
+        elapsed_val = df.elapsed_hours[val].to_numpy()
         def rep(name, T, feats="", params="", note="", show=False):
-            r = L.score(g_val, y_val, T); L.log(name, feats, params, r, c, note)
+            adjusted = int(np.count_nonzero(T < elapsed_val))
+            T = L.promise_with_floor(T, elapsed_val)
+            violations = int(np.count_nonzero(T < elapsed_val))
+            r = L.score(g_val, y_val, T)
+            L.log(name, feats, params, r, c, f"{note} floor_adjusted={adjusted} floor_violations={violations}".strip())
             pc = L.per_carrier(g_val, y_val, T)
             rows.append(dict(fold=c, scheme=name, **{k: round(float(v), 3) for k, v in r.items()},
-                             meanT=round(float(np.mean(T)), 2), min_ontime=round(pc.ontime.min(), 4), max_severe=round(pc.severe.max(), 4)))
+                             meanT=round(float(np.mean(T)), 2), min_ontime=round(pc.ontime.min(), 4), max_severe=round(pc.severe.max(), 4),
+                             floor_adjusted=adjusted, floor_violations=violations))
             print(f"  {name:62s} ME {r['ME']:7.2f} on {r['pen_ontime']:6.2f} sev {r['pen_severe']:6.2f} A {r['A']:7.2f}", flush=True)
             if show: print(pc.round(4).to_string())
             return pc
         known = df[(df.sign_time < L.day(c)) & (df.pay_time < L.day(c))]
         tv = df[val]
         rep("BL max(Q.94,Q.985-24) 分组 [sign<c 全部]", np.maximum(group_quant(known, tv, .94), group_quant(known, tv, .985) - 24), "carrier×chnl×prov")
-        need = fit.copy()
+        need = val.copy()
         cal_masks = {}
         for wn, (md, cd) in CAL_WINDOWS.items():
             _, cm, _, yc, fc = L.fold_split(df, c, md, cd)
             cal_masks[wn] = (cm, yc, fc); need |= cm
-        stats = hist_stats(pool, df[need | val])
+        stats = hist_stats(pool, df[need])
         fit_idx = df.index[fit]
         sub = np.random.default_rng(SEED).choice(fit_idx, min(N_FIT, len(fit_idx)), replace=False)
-        Xf = build_X(df, sub, stats); yf = df.y.loc[sub].values
+        Xf = build_X(df, sub, training_hist_stats(pool, sub)); yf = df.y.loc[sub].values
         Xv = build_X(df, df.index[val], stats)
         models = {}
         for alpha in (QA, QB):
@@ -175,7 +258,7 @@ def main():
         print("  top features:", ", ".join(imp.index[:12]))
         pa_v, pb_v = models[QA].predict(Xv), models[QB].predict(Xv)
         ga_v, gb_v = group_quant(pool, tv, QA), group_quant(pool, tv, QB)
-        rep("LGB raw max(Q.94,Q.985-24)", np.maximum(pa_v, pb_v - 24), "23列+历史统计", f"r{ROUNDS}")
+        rep("LGB raw max(Q.94,Q.985-24)", np.maximum(pa_v, pb_v - 24), "24项入仓输入+18项历史统计", f"r{ROUNDS}")
         # oracle：直接在验证集上校准（仅诊断，不可用于选择）
         f_inf = np.full(len(y_val), np.inf)
         rep("[诊断] BL分组 + 验证集oracle校准", apply_cal(g_val, ga_v, gb_v, calibrate(g_val, ga_v, gb_v, y_val, f_inf, surv, 0, 0)), note="oracle")
@@ -187,7 +270,7 @@ def main():
             print(f"  -- {wn}: n {cm.sum():,} unsigned {np.isinf(yc).mean():.3f}")
             for mname, (mo, ms) in MARGINS.items():
                 rep(f"BL分组 + 服务商校准 {wn} {mname}", apply_cal(g_val, ga_v, gb_v, calibrate(g_cal, ga_c, gb_c, yc, fc, surv, mo, ms)), "carrier×chnl×prov", mname)
-                rep(f"LGB + 服务商CQR {wn} {mname}", apply_cal(g_val, pa_v, pb_v, calibrate(g_cal, pa_c, pb_c, yc, fc, surv, mo, ms)), "23列+历史统计", mname,
+                rep(f"LGB + 服务商CQR {wn} {mname}", apply_cal(g_val, pa_v, pb_v, calibrate(g_cal, pa_c, pb_c, yc, fc, surv, mo, ms)), "24项入仓输入+18项历史统计", mname,
                     show=(mname.startswith("m1") and wn.startswith("calib[c-14")))
     out = pd.DataFrame(rows)
     out.to_csv(L.ROOT / f"experiments/12_results{'_smoke' if SMOKE else ''}.csv", index=False)

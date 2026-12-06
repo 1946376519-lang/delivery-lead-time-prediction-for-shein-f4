@@ -8,6 +8,7 @@
 环节时间戳只用于按组汇总的历史统计，绝不作为单包裹特征。
 """
 import csv, datetime as dt, importlib.util, os
+from functools import lru_cache
 from pathlib import Path
 import duckdb, numpy as np, pandas as pd
 
@@ -18,8 +19,12 @@ TEST = Path(os.environ.get("F4_TEST", ROOT / "data/parquet/test_202609.parquet")
 OFFICIAL = Path(os.environ.get("F4_OFFICIAL_SCORE", ROOT / "data/F4_raw/extracted/F4_包裹何时到_资料包/tools/score.py"))
 LOG = ROOT / "experiments/log.csv"
 
-_spec = importlib.util.spec_from_file_location("official_score", OFFICIAL)
-official = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(official)
+@lru_cache(maxsize=1)
+def _official_scorer():
+    spec = importlib.util.spec_from_file_location("official_score", OFFICIAL)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.score
 
 CAT = ["shpp_prvn_nm", "shpp_city_nm", "stk_cate_tp_nm", "shpp_chnl", "lgs_company_nm", "combine_flag",
        "combine_type", "start_airport_cd", "end_airport_cd", "mode_category", "pay_mthd", "business_tp",
@@ -29,7 +34,7 @@ BASE_NUM = ["pkg_goods_cnt", "weight", "pay_hour", "pay_dow", "issue_hour", "iss
 
 def score(g, y, T):
     """直接调用官方 tools/score.py 的 score()。"""
-    return official.score(g, y, T)
+    return _official_scorer()(g, y, T)
 
 
 def score_fast(g, y, T):
@@ -56,7 +61,7 @@ def _select(src, extra=""):
       substr(CAST(shpp_post_no AS VARCHAR),1,3) zip3,
       pkg_goods_cnt, weight, pay_time, issue_time,
       hour(pay_time) pay_hour, dayofweek(pay_time) pay_dow, hour(issue_time) issue_hour, dayofweek(issue_time) issue_dow,
-      date_diff('second', pay_time, issue_time)/3600.0 issue_minus_pay_h {extra}
+      (epoch_us(issue_time) - epoch_us(pay_time))/3600000000.0 issue_minus_pay_h {extra}
     FROM '{src}'"""
 
 
@@ -72,10 +77,42 @@ def load_test():
     con = duckdb.connect(); return _cats(con.execute(_select(TEST)).df())
 
 
+def register_elapsed(df):
+    """入仓第一步。保留编号、原时间戳、双精度下限和专供模型学习的时间差。"""
+    if df.pkg_no.isna().any() or df.pkg_no.duplicated().any():
+        raise ValueError("包裹编号缺失或重复，无法逐票核对")
+    delta = pd.to_datetime(df.issue_time) - pd.to_datetime(df.pay_time)
+    elapsed = delta.dt.total_seconds().to_numpy(dtype="float64") / 3600
+    if not np.isfinite(elapsed).all() or (elapsed < 0).any():
+        raise ValueError("付款或入仓时间缺失，或入仓早于付款")
+    if not np.allclose(df.issue_minus_pay_h, elapsed, rtol=0, atol=1e-9):
+        raise ValueError("已登记的付款至入仓时长与两项时间戳不符")
+    df["elapsed_hours"] = elapsed
+    df["issue_minus_pay_h"] = elapsed.astype("float32")
+    return df
+
+
+def promise_with_floor(pred, elapsed, decimals=None):
+    pred, elapsed = np.asarray(pred, dtype=float), np.asarray(elapsed, dtype=float)
+    if (pred.ndim != 1 or elapsed.shape != pred.shape or not np.isfinite(pred).all()
+            or not np.isfinite(elapsed).all() or (elapsed < 0).any()):
+        raise ValueError("逐票承诺或已过时长无效")
+    result = np.maximum(pred, elapsed)
+    if decimals is not None:
+        scale = 10 ** decimals
+        result = np.round(result, decimals)
+        low = result < elapsed
+        result[low] = (np.floor(result[low] * scale + 0.5) + 1) / scale
+    if (result < elapsed).any():
+        raise ValueError("承诺短于付款至入仓已过时间")
+    return result
+
+
 def _cats(df):
+    register_elapsed(df)
     for c in CAT:
         df[c] = df[c].astype("string").fillna("NA").astype("category")
-    for c in ["pkg_goods_cnt", "weight", "issue_minus_pay_h"]:
+    for c in ["pkg_goods_cnt", "weight"]:
         df[c] = df[c].astype("float32")
     return df
 
@@ -93,8 +130,9 @@ def fold_split(df, c, mature_days=18, calib_days=7, val_days=6, fit_gap=None):
     val：付款 ∈ [c, c+val_days)，完整标签。"""
     c = day(c); t1 = c - pd.Timedelta(days=mature_days + calib_days); t2 = c - pd.Timedelta(days=mature_days)
     signed = df.sign_time < c
-    fit = (df.pay_time < (t1 if fit_gap is None else c - pd.Timedelta(days=fit_gap))) & signed
-    cal = (df.pay_time >= t1) & (df.pay_time < t2)
+    arrived = df.issue_time < c
+    fit = (df.pay_time < (t1 if fit_gap is None else c - pd.Timedelta(days=fit_gap))) & signed & arrived
+    cal = (df.pay_time >= t1) & (df.pay_time < t2) & arrived
     val = (df.pay_time >= c) & (df.pay_time < c + pd.Timedelta(days=val_days))
     y_cal = np.where(signed[cal], df.y[cal], np.inf)
     f_cal = ((c - df.pay_time[cal]).dt.total_seconds() / 3600).values  # 截至 c 的随访时长
