@@ -1,0 +1,6 @@
+# 数据、逐票预测、逐家余量、提交文件都留在本机
+data/
+experiments/cache/
+experiments/14_margins.json
+submissions/
+__pycache__/
